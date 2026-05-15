@@ -1,0 +1,27 @@
+# Environments
+venv/
+env/
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Output Videos & Audio
+backend/output/
+*.mp4
+*.avi
+*.wav
+
+# Heavy AI Models (Do not upload these to GitHub!)
+*.pt
+*.task
+*.caffemodel
+*.prototxt
+
+# IDEs & OS Files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

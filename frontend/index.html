@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Classroom Attention Analyzer Dashboard</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="background-mesh"></div>
+    <div class="container">
+        <header>
+            <h1>Classroom Attention Analyzer</h1>
+            <p class="subtitle">AI-Powered Head Pose & Eye Tracking Analytics</p>
+        </header>
+
+        <main>
+            <div class="sidebar panel glass">
+                <h2>Settings</h2>
+                
+                <div class="source-toggle">
+                    <button id="btn-webcam" class="active">Webcam</button>
+                    <button id="btn-upload">Upload Video</button>
+                </div>
+
+                <div id="upload-controls" class="hidden">
+                    <div class="file-drop-area" id="file-drop-area">
+                        <span class="fake-btn">Choose files</span>
+                        <span class="file-msg">or drag and drop video here</span>
+                        <input class="file-input" type="file" id="video-upload" accept="video/*">
+                    </div>
+                    <button id="start-upload-btn" class="primary-btn hidden">Analyze Video</button>
+                </div>
+
+                <div id="webcam-controls">
+                    <button id="start-webcam-btn" class="primary-btn">Start Webcam</button>
+                </div>
+
+                <hr>
+
+                <h3>Thresholds & Calibration</h3>
+                <div class="slider-group">
+                    <label>Pitch Threshold: <span id="pitch-val">30</span>&deg;</label>
+                    <input type="range" id="pitch-thresh" min="10" max="60" value="30">
+                </div>
+                <div class="slider-group">
+                    <label>Yaw Threshold: <span id="yaw-val">30</span>&deg;</label>
+                    <input type="range" id="yaw-thresh" min="10" max="60" value="30">
+                </div>
+                
+                <h4>Camera Calibration</h4>
+                <div class="slider-group">
+                    <label>Pitch Offset: <span id="pitch-off-val">0</span>&deg;</label>
+                    <input type="range" id="pitch-offset" min="-45" max="45" value="0">
+                    <small>Adjust if camera is looking down/up</small>
+                </div>
+                <div class="slider-group">
+                    <label>Detection Confidence: <span id="conf-val">0.2</span></label>
+                    <input type="range" id="conf-thresh" min="0.1" max="0.9" step="0.1" value="0.2">
+                </div>
+            </div>
+
+            <div class="content">
+                
+                <!-- Tabs -->
+                <div class="tabs">
+                    <button class="tab-btn active" data-target="live-view">Live Dashboard</button>
+                    <button class="tab-btn" data-target="analytics-view">Post-Video Analytics</button>
+                </div>
+
+                <div id="live-view" class="tab-content active-tab">
+                    <div class="metrics-row">
+                        <div class="metric-card glass">
+                            <h3>Classroom Status</h3>
+                            <div class="status-badge status-neutral" id="status-badge">Waiting...</div>
+                            <div class="action-insight" id="action-insight">Start video or webcam to see insights.</div>
+                        </div>
+                        <div class="metric-card glass">
+                            <h3>Students</h3>
+                            <div class="stats-grid">
+                                <div class="stat"><span>Total:</span><strong id="stat-total">0</strong></div>
+                                <div class="stat text-green"><span>Attentive:</span><strong id="stat-attentive">0</strong></div>
+                                <div class="stat text-red"><span>Distracted:</span><strong id="stat-distracted">0</strong></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="video-container panel glass">
+                        <div id="loading-overlay" class="hidden">
+                            <div class="spinner"></div>
+                            <p>Processing Video with AI Models...</p>
+                        </div>
+                        <video id="webcam-video" autoplay playsinline class="hidden"></video>
+                        <img id="processed-feed" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Stream">
+                        <video id="result-video" controls class="hidden"></video>
+                    </div>
+
+                    <div class="chart-container panel glass">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                            <h3>Attention Timeline</h3>
+                            <div class="lesson-plan-tools" style="display: flex; gap: 5px;">
+                                <input type="text" id="lesson-phase-name" placeholder="Phase (e.g. Q&A)" style="padding: 6px; border-radius: 4px; border: 1px solid #334155; background: #1e293b; color: white;">
+                                <button id="add-phase-btn" class="tab-btn" style="padding: 6px 12px; font-size: 0.8rem; background: var(--primary-color); color: white;">Mark Phase</button>
+                            </div>
+                        </div>
+                        <canvas id="attentionChart"></canvas>
+                    </div>
+                </div>
+
+                <div id="analytics-view" class="tab-content">
+                    <div class="panel glass mb-1">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <h2>Analytics Report</h2>
+                                <p class="text-secondary" id="analytics-subtitle">Comprehensive summary available after video upload processing.</p>
+                            </div>
+                            <div style="display: flex; gap: 10px;">
+                                <button id="download-csv-btn" class="tab-btn hidden" style="width: auto;">Download CSV</button>
+                                <button id="download-pdf-btn" class="primary-btn hidden" style="width: auto; background-color: #f59e0b;">Export PDF</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="metrics-row" id="analytics-summary" style="display: none; margin-top: 1.5rem;">
+                        <div class="metric-card glass">
+                            <h3>Average Score</h3>
+                            <div class="score-value" id="avg-score">--%</div>
+                        </div>
+                        <div class="metric-card glass">
+                            <h3>Peak Engagement</h3>
+                            <div class="score-value text-green" id="peak-score">--%</div>
+                            <small id="peak-time">at frame --</small>
+                        </div>
+                        <div class="metric-card glass">
+                            <h3>Lowest Engagement</h3>
+                            <div class="score-value text-red" id="low-score">--%</div>
+                            <small id="low-time">at frame --</small>
+                        </div>
+                    </div>
+
+                    <div class="charts-row" id="analytics-charts" style="display: none; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 1.5rem;">
+                        <div class="chart-container panel glass" style="height: 350px; display: flex; flex-direction: column; align-items: center;">
+                            <h3>Overall Ratio</h3>
+                            <div style="position: relative; width: 100%; flex-grow: 1;">
+                                <canvas id="doughnutChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-container panel glass" style="height: 350px; display: flex; flex-direction: column; align-items: center;">
+                            <h3>Classroom Heatmap</h3>
+                            <div id="heatmap-container" class="heatmap-grid" style="position: relative; width: 100%; flex-grow: 1; background: rgba(0,0,0,0.2); border-radius: 8px; overflow: hidden; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 2px;">
+                                <div class="heatmap-zone" id="zone-0-0"></div><div class="heatmap-zone" id="zone-1-0"></div><div class="heatmap-zone" id="zone-2-0"></div>
+                                <div class="heatmap-zone" id="zone-0-1"></div><div class="heatmap-zone" id="zone-1-1"></div><div class="heatmap-zone" id="zone-2-1"></div>
+                            </div>
+                            <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.5rem;">Grid shows attentive % per spatial zone.</p>
+                        </div>
+                        <div class="panel glass" style="height: 350px; overflow-y: auto;">
+                            <h3>Key Insights</h3>
+                            <ul id="key-insights-list" style="margin-left: 1.5rem; margin-top: 1rem; color: var(--text-secondary); line-height: 1.8;">
+                            </ul>
+                        </div>
+                        <div class="panel glass" style="height: 350px; overflow-y: auto;">
+                            <h3>Audio-Attention Fusion 🎙️</h3>
+                            <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 10px;">AI correlates what you said with attention spikes.</p>
+                            <div id="transcript-insights" style="color: white; line-height: 1.6;">
+                                <p class="text-secondary" style="font-style: italic;">No audio detected or transcription disabled.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
